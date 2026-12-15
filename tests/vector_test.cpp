@@ -2,19 +2,14 @@
 #include "custom_vector/vector.hpp"
 
 namespace {
+
 struct TrackedItem {
     int id;
     inline static int live_instances = 0;
 
-    explicit TrackedItem(int val) : id(val) { 
-        ++live_instances; 
-    }
-    TrackedItem(const TrackedItem& other) : id(other.id) {
-        ++live_instances; 
-    }
-    ~TrackedItem() {
-        --live_instances;
-    }
+    explicit TrackedItem(int val) : id(val) { ++live_instances; }
+    TrackedItem(const TrackedItem& other) : id(other.id) { ++live_instances; }
+    ~TrackedItem() { --live_instances; }
 };
 
 } // namespace
@@ -26,7 +21,7 @@ TEST(VectorBasics, StartsEmptyWithZeroCapacity) {
     EXPECT_EQ(v.capacity(), 0u);
 }
 
-TEST(VectorBasics, PushPopAndElementLifeTimes) {
+TEST(VectorBasics, PushPopAndElementLifetimes) {
     TrackedItem::live_instances = 0;
     {
         cv::Vector<TrackedItem> v;
@@ -41,6 +36,36 @@ TEST(VectorBasics, PushPopAndElementLifeTimes) {
         v.pop_back();
         EXPECT_EQ(v.size(), 1u);
         EXPECT_EQ(TrackedItem::live_instances, 1);
+    }
+    EXPECT_EQ(TrackedItem::live_instances, 0);
+}
+
+TEST(VectorBasics, GrowsGeometricallyAcrossReallocations) {
+    TrackedItem::live_instances = 0;
+    {
+        cv::Vector<TrackedItem> v;
+
+        v.push_back(TrackedItem{1});
+        EXPECT_EQ(v.size(), 1u);
+        EXPECT_EQ(v.capacity(), 1u);
+
+        v.push_back(TrackedItem{2});
+        EXPECT_EQ(v.size(), 2u);
+        EXPECT_EQ(v.capacity(), 2u);
+
+        v.push_back(TrackedItem{3});
+        EXPECT_EQ(v.size(), 3u);
+        EXPECT_EQ(v.capacity(), 4u);
+
+        v.push_back(TrackedItem{4});
+        v.push_back(TrackedItem{5});
+        EXPECT_EQ(v.size(), 5u);
+        EXPECT_EQ(v.capacity(), 8u);
+
+        EXPECT_EQ(TrackedItem::live_instances, 5);
+        for (int i = 0; i < 5; ++i) {
+            EXPECT_EQ(v[static_cast<std::size_t>(i)].id, i + 1);
+        }
     }
     EXPECT_EQ(TrackedItem::live_instances, 0);
 }

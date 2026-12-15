@@ -9,6 +9,13 @@ namespace cv {
 template <typename T>
 class Vector {
 public: 
+    using value_type = T;
+    using size_type = std::size_t;
+    using reference = T&;
+    using const_reference = const T&;
+    using pointer = T*;
+    using const_pointer = const T*;
+
     constexpr Vector() noexcept = default;
 
     ~Vector() noexcept {
@@ -22,9 +29,8 @@ public:
     Vector& operator=(Vector&&) = delete;
 
     void push_back(const T& value) {
-        if (data_ == nullptr) {
-            capacity_ = 4;
-            data_ = allocate(capacity_);
+        if (size_ == capacity_) {
+            grow();
         }
         std::construct_at(data_ + size_, value);
         ++size_;
@@ -35,24 +41,32 @@ public:
         std::destroy_at(data_ + size_);
     }
 
-    [[nodiscard]] T& operator[](std::size_t index) noexcept {
+    [[nodiscard]] T& operator[](size_type index) noexcept {
         return data_[index];
     }
 
-    [[nodiscard]] const T& operator[](std::size_t index) const noexcept {
+    [[nodiscard]] const_reference operator[](size_type index) const noexcept {
         return data_[index];
     }
 
-    [[nodiscard]] std::size_t size() const noexcept { return size_; }
-    [[nodiscard]] std::size_t capacity() const noexcept { return capacity_; }
-    [[nodiscard]] bool empty() const noexcept { return size_ == 0; }
+    [[nodiscard]] size_type size() const noexcept { 
+        return size_; 
+    }
+
+    [[nodiscard]] size_type capacity() const noexcept { 
+        return capacity_; 
+    }
+
+    [[nodiscard]] bool empty() const noexcept { 
+        return size_ == 0; 
+    }
 
 private:
-    T* data_ = nullptr;
-    std::size_t size_ = 0;
-    std::size_t capacity_ = 0;
+    pointer data_ = nullptr;
+    size_type size_ = 0;
+    size_type capacity_ = 0;
 
-    static T* allocate(std::size_t cap) {
+    static pointer allocate(size_type cap) {
         if (cap == 0) {
             return nullptr;
         }
@@ -62,17 +76,43 @@ private:
         );
     }
 
-    static void deallocate(T* ptr, std::size_t cap) noexcept {
+    static void deallocate(pointer ptr, size_type cap) noexcept {
         if (ptr != nullptr) {
             ::operator delete(ptr, cap * sizeof(T), std::align_val_t{alignof(T)});
         }
     }
 
     void clear_elements() noexcept {
-        for (std::size_t i = 0; i < size_; ++i) {
+        for (size_type i = 0; i < size_; ++i) {
             std::destroy_at(data_ + i);
         }
         size_ = 0;
+    }
+
+    void grow() {
+        const size_type new_cap = (capacity_ == 0) ? 1 : capacity_ * 2;
+        pointer new_data = allocate(new_cap);
+
+        size_type constructed = 0;
+        try {
+            for (; constructed < size_; ++constructed) {
+                std::construct_at(new_data + constructed, data_[constructed]);
+            }
+        } catch (...) {
+            for (size_type i = 0; i < constructed; ++i) {
+                std::destroy_at(new_data + i);
+            }
+            deallocate(new_data, new_cap);
+            throw;
+        }
+
+        const size_type old_size = size_;
+        clear_elements();
+        deallocate(data_, capacity_);
+
+        data_ = new_data;
+        size_ = old_size;
+        capacity_ = new_cap;
     }
 };
 
