@@ -1,0 +1,11 @@
+
+# Build directories & CMake artifacts
+build/
+cmake-build-*/
+compile_commands.json
+
+# Compiled binaries & object files
+*.o
+*.obj
+*.exe
+*.out
