@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 #include "custom_vector/vector.hpp"
 
-TEST(SanityCheck, BuildPipelineWorks) {
-    EXPECT_EQ(1 + 1, 2);
+TEST(VectorBasics, StartsEmptyWithZeroCapacity) {
+    cv::Vector<int> v;
+    EXPECT_TRUE(v.empty());
+    EXPECT_EQ(v.size(), 0u);
+    EXPECT_EQ(v.capacity(), 0u);
 }
