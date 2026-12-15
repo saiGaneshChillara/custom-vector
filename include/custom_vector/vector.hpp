@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <new>
 #include <memory>
+#include <utility>
 
 namespace cv {
 
@@ -45,9 +46,19 @@ public:
         }
     };
 
+    Vector(Vector&& other) noexcept :
+        data_(std::exchange(other.data_, nullptr)),
+        size_(std::exchange(other.size_, 0)),
+        capacity_(std::exchange(other.capacity_, 0)) {}
+
     Vector& operator=(const Vector&) = delete;
-    Vector(Vector&&) = delete;
     Vector& operator=(Vector&&) = delete;
+
+    void swap(Vector& other) noexcept {
+        std::swap(data_, other.data_);
+        std::swap(size_, other.size_);
+        std::swap(capacity_, other.capacity_);
+    }
 
     void push_back(const T& value) {
         if (size_ == capacity_) {

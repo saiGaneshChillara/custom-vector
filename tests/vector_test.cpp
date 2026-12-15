@@ -89,3 +89,28 @@ TEST(VectorRuleOfFive, CopyConstructorCreatesIndependentDeepCopy) {
     }
     EXPECT_EQ(TrackedItem::live_instances, 0);
 }
+
+TEST(VectorRuleOfFive, MoveConstructorTransfersOwnershipWithoutCopying) {
+    TrackedItem::live_instances = 0;
+    {
+        cv::Vector<TrackedItem> source;
+        source.push_back(TrackedItem{10});
+        source.push_back(TrackedItem{20});
+        EXPECT_EQ(TrackedItem::live_instances, 2);
+
+        cv::Vector<TrackedItem> moved{std::move(source)};
+
+        EXPECT_EQ(moved.size(), 2u);
+        EXPECT_EQ(moved[0].id, 10);
+        EXPECT_EQ(moved[1].id, 20);
+
+        // Moved-from object is left in a valid empty state
+        EXPECT_TRUE(source.empty());
+        EXPECT_EQ(source.size(), 0u);
+        EXPECT_EQ(source.capacity(), 0u);
+
+        // Zero extra copies were constructed
+        EXPECT_EQ(TrackedItem::live_instances, 2);
+    }
+    EXPECT_EQ(TrackedItem::live_instances, 0);
+}
