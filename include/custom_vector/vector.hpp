@@ -10,7 +10,7 @@ public:
     constexpr Vector() noexcept = default;
 
     ~Vector() noexcept {
-        
+        deallocate(data_, capacity_);
     }
 
     Vector(const Vector&) = delete;
