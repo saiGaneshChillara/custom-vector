@@ -114,3 +114,33 @@ TEST(VectorRuleOfFive, MoveConstructorTransfersOwnershipWithoutCopying) {
     }
     EXPECT_EQ(TrackedItem::live_instances, 0);
 }
+
+TEST(VectorRuleOfFive, CopyAndMoveAssignmentReplaceExistingElementsCleanly) {
+    TrackedItem::live_instances = 0;
+    {
+        cv::Vector<TrackedItem> a;
+        a.push_back(TrackedItem{1});
+        a.push_back(TrackedItem{2});
+
+        cv::Vector<TrackedItem> b;
+        b.push_back(TrackedItem{99});
+        EXPECT_EQ(TrackedItem::live_instances, 3);
+
+        // Copy assignment: b's old element (99) must be destroyed, a's copied
+        b = a;
+        EXPECT_EQ(b.size(), 2u);
+        EXPECT_EQ(b[0].id, 1);
+        EXPECT_EQ(b[1].id, 2);
+        EXPECT_EQ(TrackedItem::live_instances, 4);
+
+        // Move assignment: b's old elements destroyed, a's buffer stolen
+        cv::Vector<TrackedItem> c;
+        c.push_back(TrackedItem{777});
+        c = std::move(a);
+        EXPECT_EQ(c.size(), 2u);
+        EXPECT_EQ(c[0].id, 1);
+        EXPECT_TRUE(a.empty());
+        EXPECT_EQ(TrackedItem::live_instances, 4);
+    }
+    EXPECT_EQ(TrackedItem::live_instances, 0);
+}

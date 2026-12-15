@@ -51,13 +51,19 @@ public:
         size_(std::exchange(other.size_, 0)),
         capacity_(std::exchange(other.capacity_, 0)) {}
 
-    Vector& operator=(const Vector&) = delete;
-    Vector& operator=(Vector&&) = delete;
+    Vector& operator=(Vector other) {
+        swap(other);
+        return *this;
+    }
 
     void swap(Vector& other) noexcept {
         std::swap(data_, other.data_);
         std::swap(size_, other.size_);
         std::swap(capacity_, other.capacity_);
+    }
+
+    friend void swap(Vector& lhs, Vector& rhs) noexcept {
+        lhs.swap(rhs);
     }
 
     void push_back(const T& value) {
