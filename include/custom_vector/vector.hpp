@@ -23,7 +23,28 @@ public:
         deallocate(data_, capacity_);
     }
 
-    Vector(const Vector&) = delete;
+    Vector(const Vector& other) {
+        if (other.size_ == 0) {
+            return;
+        } else {
+            capacity_ = other.size_;
+            data_ = allocate(other.size_);
+
+            try {
+                for (; size_ < other.size_; ++size_) {
+                    std::construct_at(data_ + size_, other.data_[size_]);
+                }
+            } catch(...) {
+                clear_elements();
+                deallocate(data_, capacity_);
+                data_ = nullptr;
+                capacity_ = 0;
+                throw;
+            }
+            
+        }
+    };
+
     Vector& operator=(const Vector&) = delete;
     Vector(Vector&&) = delete;
     Vector& operator=(Vector&&) = delete;
@@ -71,7 +92,7 @@ private:
             return nullptr;
         }
 
-        return static_cast<T*>(
+        return static_cast<pointer>(
             ::operator new(cap * sizeof(T), std::align_val_t{alignof(T)})
         );
     }

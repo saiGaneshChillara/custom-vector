@@ -69,3 +69,23 @@ TEST(VectorBasics, GrowsGeometricallyAcrossReallocations) {
     }
     EXPECT_EQ(TrackedItem::live_instances, 0);
 }
+
+TEST(VectorRuleOfFive, CopyConstructorCreatesIndependentDeepCopy) {
+    TrackedItem::live_instances = 0;
+    {
+        cv::Vector<TrackedItem> original;
+        original.push_back(TrackedItem{10});
+        original.push_back(TrackedItem{20});
+        EXPECT_EQ(TrackedItem::live_instances, 2);
+
+        cv::Vector<TrackedItem> copy{original};
+        EXPECT_EQ(copy.size(), 2u);
+        EXPECT_EQ(copy.capacity(), 2u);
+        EXPECT_EQ(TrackedItem::live_instances, 4);
+
+        copy[0].id = 999;
+        EXPECT_EQ(original[0].id, 10);
+        EXPECT_EQ(copy[0].id, 999);
+    }
+    EXPECT_EQ(TrackedItem::live_instances, 0);
+}
