@@ -67,6 +67,31 @@ public:
         lhs.swap(rhs);
     }
 
+    void reserve(size_type new_cap) {
+        if (new_cap <= capacity_) {
+            return;
+        }
+        reallocate(new_cap);
+    }
+
+    void shrink_to_fit() {
+        if (size_ == capacity_) {
+            return;
+        }
+
+        if (size_ == 0) {
+            deallocate(data_, capacity_);
+            data_ =  nullptr;
+            capacity_ = 0;
+            return;
+        }
+        reallocate(size_);
+    }
+
+    void clear() noexcept {
+        clear_elements();
+    }
+
     void push_back(const_reference value) {
         if (size_ == capacity_) {
             grow();
@@ -142,23 +167,18 @@ private:
         }
     }
 
-    void clear_elements() noexcept {
-        for (size_type i = 0; i < size_; ++i) {
-            std::destroy_at(data_ + i);
-        }
-        size_ = 0;
-    }
-
-    void grow() {
-        const size_type new_cap = (capacity_ == 0) ? 1 : capacity_ * 2;
+    void reallocate(size_type new_cap) {
         pointer new_data = allocate(new_cap);
 
         size_type constructed = 0;
         try {
             for (; constructed < size_; ++constructed) {
-                std::construct_at(new_data + constructed, std::move_if_noexcept(data_[constructed]));
+                std::construct_at(
+                    new_data + constructed, 
+                    std::move_if_noexcept(data_[constructed])
+                );
             }
-        } catch (...) {
+        } catch(...) {
             for (size_type i = 0; i < constructed; ++i) {
                 std::destroy_at(new_data + i);
             }
@@ -173,6 +193,18 @@ private:
         data_ = new_data;
         size_ = old_size;
         capacity_ = new_cap;
+    }
+
+    void clear_elements() noexcept {
+        for (size_type i = 0; i < size_; ++i) {
+            std::destroy_at(data_ + i);
+        }
+        size_ = 0;
+    }
+
+    void grow() {
+        const size_type new_cap = (capacity_ == 0) ? 1 : capacity_ * 2;
+        reallocate(new_cap);
     }
 };
 

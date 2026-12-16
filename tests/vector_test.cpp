@@ -201,3 +201,36 @@ TEST(VectorModifiers, EmplaceBackConstructsInPlaceAndReturnsReference) {
     ref.a = 100;
     EXPECT_EQ(v[0].a, 100);
 }
+
+TEST(VectorModifiers, ReserveClearAndShrinkToFitManageCapacityCleanly) {
+    TrackedItem::live_instances = 0;
+    {
+        cv::Vector<TrackedItem> v;
+        v.reserve(10);
+        EXPECT_EQ(v.size(), 0u);
+        EXPECT_EQ(v.capacity(), 10u);
+
+        v.emplace_back(1);
+        v.emplace_back(2);
+        v.emplace_back(3);
+        EXPECT_EQ(v.size(), 3u);
+        EXPECT_EQ(v.capacity(), 10u);
+        EXPECT_EQ(TrackedItem::live_instances, 3);
+
+        v.shrink_to_fit();
+        EXPECT_EQ(v.size(), 3u);
+        EXPECT_EQ(v.capacity(), 3u);
+        EXPECT_EQ(v[0].id, 1);
+        EXPECT_EQ(v[2].id, 3);
+        EXPECT_EQ(TrackedItem::live_instances, 3);
+
+        v.clear();
+        EXPECT_TRUE(v.empty());
+        EXPECT_EQ(v.capacity(), 3u);
+        EXPECT_EQ(TrackedItem::live_instances, 0);
+
+        v.shrink_to_fit();
+        EXPECT_EQ(v.capacity(), 0u);
+    }
+    EXPECT_EQ(TrackedItem::live_instances, 0);
+}
