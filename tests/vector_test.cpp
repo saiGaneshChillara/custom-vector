@@ -12,6 +12,28 @@ struct TrackedItem {
     ~TrackedItem() { --live_instances; }
 };
 
+struct MoveOnly {
+    int value;
+    inline static int live_instances = 0;
+
+    explicit MoveOnly(int v) : value(v) {
+        ++live_instances;
+    }
+
+    MoveOnly(const MoveOnly&) = delete;
+    MoveOnly& operator=(const MoveOnly&) = delete;
+
+    MoveOnly(MoveOnly&& other) noexcept : value(std::exchange(other.value, -1)) {
+        ++live_instances;
+    }
+
+    MoveOnly& operator=(MoveOnly&&) = delete;
+
+    ~MoveOnly() {
+        --live_instances;
+    }
+};
+
 } // namespace
 
 TEST(VectorBasics, StartsEmptyWithZeroCapacity) {
@@ -143,4 +165,21 @@ TEST(VectorRuleOfFive, CopyAndMoveAssignmentReplaceExistingElementsCleanly) {
         EXPECT_EQ(TrackedItem::live_instances, 4);
     }
     EXPECT_EQ(TrackedItem::live_instances, 0);
+}
+
+TEST(VectorRuleOfFive, SupportsMoveOnlyTypesAcrossReallocations) {
+    MoveOnly::live_instances = 0;
+    {
+        cv::Vector<MoveOnly> v;
+        v.push_back(MoveOnly{10});
+        v.push_back(MoveOnly{20});
+        v.push_back(MoveOnly{30}); // Triggers grow() using move constructor
+
+        EXPECT_EQ(v.size(), 3u);
+        EXPECT_EQ(v[0].value, 10);
+        EXPECT_EQ(v[1].value, 20);
+        EXPECT_EQ(v[2].value, 30);
+        EXPECT_EQ(MoveOnly::live_instances, 3);
+    }
+    EXPECT_EQ(MoveOnly::live_instances, 0);
 }

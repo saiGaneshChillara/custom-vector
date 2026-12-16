@@ -14,6 +14,7 @@ public:
     using size_type = std::size_t;
     using reference = T&;
     using const_reference = const T&;
+    using rvalue_reference = T&&;
     using pointer = T*;
     using const_pointer = const T*;
 
@@ -66,11 +67,20 @@ public:
         lhs.swap(rhs);
     }
 
-    void push_back(const T& value) {
+    void push_back(const_reference value) {
         if (size_ == capacity_) {
             grow();
         }
         std::construct_at(data_ + size_, value);
+        ++size_;
+    }
+
+    void push_back(rvalue_reference value) {
+        if (size_ == capacity_) {
+            grow();
+        }
+
+        std::construct_at(data_ + size_, std::move(value));
         ++size_;
     }
 
@@ -134,7 +144,7 @@ private:
         size_type constructed = 0;
         try {
             for (; constructed < size_; ++constructed) {
-                std::construct_at(new_data + constructed, data_[constructed]);
+                std::construct_at(new_data + constructed, std::move_if_noexcept(data_[constructed]));
             }
         } catch (...) {
             for (size_type i = 0; i < constructed; ++i) {
