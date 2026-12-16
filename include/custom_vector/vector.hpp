@@ -5,6 +5,8 @@
 #include <memory>
 #include <utility>
 #include <stdexcept>
+#include <algorithm>
+#include <initializer_list>
 
 namespace cv {
 
@@ -22,6 +24,28 @@ public:
     using const_iterator = const T*;
 
     constexpr Vector() noexcept = default;
+
+    Vector(std::initializer_list<T> init) {
+        if (init.size() == 0) {
+            return;
+        }
+        data_ = allocate(init.size());
+        capacity_ = init.size();
+
+        try {
+            for (const T& item : init) {
+                std::construct_at(data_ + size_, item);
+                ++size_;
+            }
+        } catch(...) {
+            clear_elements();
+            deallocate(data_, capacity_);
+            data_ = nullptr;
+            capacity_ = 0;
+            throw;
+        }
+        
+    }
 
     ~Vector() noexcept {
         clear_elements();
@@ -68,6 +92,10 @@ public:
 
     friend void swap(Vector& lhs, Vector& rhs) noexcept {
         lhs.swap(rhs);
+    }
+
+    [[nodiscard]] friend bool operator==(const Vector& lhs, const Vector& rhs) {
+        return lhs.size_ == rhs.size_ && std::equal(lhs.begin(), lhs.end(), rhs.begin());
     }
 
     void reserve(size_type new_cap) {

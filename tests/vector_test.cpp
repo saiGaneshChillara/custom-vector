@@ -288,3 +288,18 @@ TEST(VectorIterators, SupportsRangeForAndStandardAlgorithms) {
     const int sum = std::accumulate(cv_ref.cbegin(), cv_ref.cend(), 0);
     EXPECT_EQ(sum, 75);
 }
+
+TEST(VectorErgonomics, InitializerListAndEqualityOperators) {
+    cv::Vector<int> a{10, 20, 30};
+    cv::Vector<int> b{10, 20, 30};
+    cv::Vector<int> c{10, 20, 99};
+    cv::Vector<int> empty_vec{};
+
+    EXPECT_EQ(a.size(), 3u);
+    EXPECT_EQ(a.capacity(), 3u);
+    EXPECT_TRUE(empty_vec.empty());
+
+    EXPECT_EQ(a, b);
+    EXPECT_NE(a, c);
+    EXPECT_NE(a, empty_vec);
+}
