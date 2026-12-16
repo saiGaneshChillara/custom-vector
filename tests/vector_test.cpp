@@ -34,6 +34,12 @@ struct MoveOnly {
     }
 };
 
+struct MultiArgItem {
+    int a;
+    double b;
+    MultiArgItem(int x, double y) : a(x), b(y) {}
+};
+
 } // namespace
 
 TEST(VectorBasics, StartsEmptyWithZeroCapacity) {
@@ -182,4 +188,16 @@ TEST(VectorRuleOfFive, SupportsMoveOnlyTypesAcrossReallocations) {
         EXPECT_EQ(MoveOnly::live_instances, 3);
     }
     EXPECT_EQ(MoveOnly::live_instances, 0);
+}
+
+TEST(VectorModifiers, EmplaceBackConstructsInPlaceAndReturnsReference) {
+    cv::Vector<MultiArgItem> v;
+    MultiArgItem& ref = v.emplace_back(42, 3.14);
+
+    EXPECT_EQ(v.size(), 1u);
+    EXPECT_EQ(ref.a, 42);
+    EXPECT_DOUBLE_EQ(ref.b, 3.14);
+
+    ref.a = 100;
+    EXPECT_EQ(v[0].a, 100);
 }

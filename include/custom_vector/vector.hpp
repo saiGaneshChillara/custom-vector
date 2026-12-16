@@ -84,6 +84,18 @@ public:
         ++size_;
     }
 
+    template <typename... Args>
+    reference emplace_back(Args&&... args) {
+        if (size_ == capacity_) {
+            grow();
+        }
+
+        pointer slot = data_ + size_;
+        std::construct_at(slot, std::forward<Args>(args)...);
+        ++size_;
+        return *slot;
+    }
+
     void pop_back() noexcept {
         --size_;
         std::destroy_at(data_ + size_);
