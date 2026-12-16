@@ -1,6 +1,10 @@
 #include <gtest/gtest.h>
 #include "custom_vector/vector.hpp"
 
+#include <algorithm>
+#include <numeric>
+
+
 namespace {
 
 struct TrackedItem {
@@ -261,4 +265,26 @@ TEST(VectorAccess, BoundsCheckedAtFrontBackAndData) {
     EXPECT_EQ(cv_ref.at(1), 20);
     EXPECT_EQ(cv_ref.data(), v.data());
     EXPECT_THROW((void)cv_ref.at(5), std::out_of_range);
+}
+
+TEST(VectorIterators, SupportsRangeForAndStandardAlgorithms) {
+    cv::Vector<int> v;
+    v.push_back(30);
+    v.push_back(10);
+    v.push_back(20);
+
+    // Range-based for loop mutation
+    for (int& x : v) {
+        x += 5;
+    }
+
+    // Standard library algorithms (std::sort, std::accumulate)
+    std::sort(v.begin(), v.end());
+    EXPECT_EQ(v[0], 15);
+    EXPECT_EQ(v[1], 25);
+    EXPECT_EQ(v[2], 35);
+
+    const cv::Vector<int>& cv_ref = v;
+    const int sum = std::accumulate(cv_ref.cbegin(), cv_ref.cend(), 0);
+    EXPECT_EQ(sum, 75);
 }
