@@ -4,6 +4,7 @@
 #include <new>
 #include <memory>
 #include <utility>
+#include <stdexcept>
 
 namespace cv {
 
@@ -132,6 +133,44 @@ public:
 
     [[nodiscard]] const_reference operator[](size_type index) const noexcept {
         return data_[index];
+    }
+
+    [[nodiscard]] reference at(size_type index) {
+        if (index >= size_) {
+            throw std::out_of_range("Vector::at: index out of range");
+        }
+        return data_[index];
+    }
+
+    [[nodiscard]] const_reference at(size_type index) const {
+        if (index >= size_) {
+            throw std::out_of_range("Vector::at: index out of range");
+        }
+        return data_[index];
+    }
+
+    [[nodiscard]] reference front() noexcept {
+        return data_[0];
+    }
+
+    [[nodiscard]] const_reference front() const noexcept {
+        return data_[0];
+    }
+    
+    [[nodiscard]] reference back() noexcept {
+        return data_[size_ - 1];
+    }
+
+    [[nodiscard]] const_reference back() const noexcept {
+        return data_[size_ - 1];
+    }
+
+    [[nodiscard]] pointer data() noexcept {
+        return data_;
+    }
+
+    [[nodiscard]] const_pointer data() const noexcept {
+        return data_;
     }
 
     [[nodiscard]] size_type size() const noexcept { 

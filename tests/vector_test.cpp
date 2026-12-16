@@ -234,3 +234,31 @@ TEST(VectorModifiers, ReserveClearAndShrinkToFitManageCapacityCleanly) {
     }
     EXPECT_EQ(TrackedItem::live_instances, 0);
 }
+TEST(VectorAccess, BoundsCheckedAtFrontBackAndData) {
+    cv::Vector<int> v;
+    EXPECT_EQ(v.data(), nullptr);
+    EXPECT_THROW((void)v.at(0), std::out_of_range);
+
+    v.push_back(10);
+    v.push_back(20);
+    v.push_back(30);
+
+    EXPECT_EQ(v.front(), 10);
+    EXPECT_EQ(v.back(), 30);
+    EXPECT_EQ(v.at(1), 20);
+    EXPECT_EQ(v.data()[2], 30);
+
+    v.front() = 11;
+    v.back() = 33;
+    EXPECT_EQ(v[0], 11);
+    EXPECT_EQ(v[2], 33);
+
+    EXPECT_THROW((void)v.at(3), std::out_of_range);
+
+    const cv::Vector<int>& cv_ref = v;
+    EXPECT_EQ(cv_ref.front(), 11);
+    EXPECT_EQ(cv_ref.back(), 33);
+    EXPECT_EQ(cv_ref.at(1), 20);
+    EXPECT_EQ(cv_ref.data(), v.data());
+    EXPECT_THROW((void)cv_ref.at(5), std::out_of_range);
+}
